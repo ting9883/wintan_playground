@@ -134,7 +134,9 @@ const dialog = {
  *          props?: Object,
  *          events?: EventsType | EventsType[]
  *          text?: String
- *          ref?: String
+ *          ref?: String,
+ *          children?: EasyDomArgs | EasyDomArgs[]
+ *          isParent?: Boolean
  *     }} EasyDomArgs
  */
 /**
@@ -144,7 +146,7 @@ const EasyDomMap = new Map();
 /** 四处漏风简易操作Dom类 */
 class EasyDom {
     /** @type EasyDomArgs */
-    #args = {tag: 'div', props: {}, events: [], text: '', destroy: () => {}}
+    #args = {tag: 'div', props: {}, events: [], text: '', destroy: () => {}, children: [], isParent: false};
     /** @type {Document | Text | Element | HTMLIFrameElement} */
     #dom
     /** @type {String[]} */
@@ -156,6 +158,7 @@ class EasyDom {
     /** @type Boolean */
     #init = false;
     ref = ''
+    tempChildren = [];
     /**
      * 构造函数
      * @param args {EasyDomArgs} 参数配置
@@ -205,6 +208,13 @@ class EasyDom {
             const text = this.#args.text || '';
             if (text.trim() !== '') {
                 this.#dom.textContent = text;
+            }
+        }
+        this.tempChildren = Array.isArray(this.#args.children) ? this.#args.children : [this.#args.children];
+        if (this.#args.isParent) {
+            if (this.tempChildren.length > 0) {
+                this.appendChild(...this.tempChildren);
+                this.tempChildren = [];
             }
         }
         return this
@@ -301,24 +311,57 @@ class EasyDom {
             if (dom instanceof EasyDom) {
                 return dom;
             }
-            if (typeof dom === 'string' && EasyDomMap.has(dom)) {
+            const domIsStr = typeof dom === 'string'
+            if (domIsStr && EasyDomMap.has(dom)) {
                 return EasyDomMap.get(dom)
             }
-            const args = {tag: dom}
+            const args = domIsStr ? {tag: dom} : dom;
             return new EasyDom(args).buildDom();
         }
+        const childrenAppend = (node) => {
+            let tempChildren = node.tempChildren;
+            if (tempChildren.length > 0) {
+                node.appendChild(...tempChildren);
+                tempChildren = []
+            }
+        }
         if (args.length === 1) {
-            const node = getNode(args[0])
+            const node = getNode(args[0]);
             this.#children.set(node.ref, node)
-            return append(node.getDocument());
+            const _this = append(node.getDocument());
+            setTimeout(() => {
+                childrenAppend(node);
+            }, 0)
+            return _this;
         }
         const fragment = document.createDocumentFragment();
+        const temp = []
         for (const item of args) {
             const node = getNode(item);
+            temp.push(node);
             this.#children.set(node.ref, node)
             fragment.appendChild(node.getDocument())
         }
-        return append(fragment);
+        const _this = append(fragment);
+        setTimeout(() => {
+            for (const item of temp) {
+                childrenAppend(item);
+            }
+        }, 0)
+        return _this;
+    }
+    removeChild = (child) => {
+        const ref = child.ref;
+        this.#children.get(ref).destroy();
+        this.#children.remove(ref);
+    }
+    clearAllChildren = () => {
+        for (const child of this.#children.values()) {
+            child.destroy();
+        }
+        setTimeout(() => {
+            this.#children.clear();
+        }, 0)
     }
     /**
      * @desc 销毁
