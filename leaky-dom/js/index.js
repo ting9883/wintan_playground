@@ -10,15 +10,17 @@
         {type: 'new-spring', text: '新春'},
         {type: 'dark', text: '深色'}
     ]
+    const app = document.getElementById('app');
+    let currentColor;
     const changeColor = (obj) => {
-        const app = document.getElementById('app');
-        const appClass = app.classList[0];
-        const filter = colorList.filter(color => color.type !== appClass)
+        const filter = currentColor ? colorList.filter(color => color.type !== currentColor.type) : colorList
         const randomIndex = Math.floor(Math.random() * filter.length);
-        const color = filter[randomIndex];
-        app.classList.remove(appClass)
-        app.classList.add(color.type)
-        obj.textContent = color.text;
+        if (currentColor) {
+            app.classList.remove(currentColor.type)
+        }
+        currentColor = filter[randomIndex];
+        app.classList.add(currentColor.type)
+        obj.textContent = currentColor.text;
     }
     const changeBack = document.querySelector('#change-back');
     changeColor(changeBack);
