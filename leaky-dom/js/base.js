@@ -370,6 +370,9 @@ const easyDom = (args) => {
             if (args.tag instanceof EasyDom) {
                 return args.tag;
             }
+            if (args instanceof Node) {
+                return new EasyDom({tag: args}).buildDom();
+            }
         }
         return new EasyDom(argsIsString ? {tag: args} : args).buildDom()
     } catch (e) {
