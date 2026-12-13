@@ -46,9 +46,9 @@ class LeakyToy {
     /** @type {Document | Text | Element | HTMLIFrameElement} */
     #dom
     /** @type {String[]} */
-    #slotTag = ['div', 'ul', 'li', 'p', 'button', 'iframe', 'a', 'form', 'body'];
+    #slotTag = ['div', 'ul', 'li', 'p', 'button', 'iframe', 'a', 'form', 'body', 'script', 'head', 'style'];
     /** @type {String[]} */
-    #tag = ['img'];
+    #tag = ['img', 'link'];
     /** @type {Map<String, LeakyToy>} */
     #children = new Map();
     /** @type Boolean */
@@ -62,7 +62,10 @@ class LeakyToy {
     constructor(args) {
         this.#args = Object.assign(this.#args, args);
     }
-    /** @returns LeakyToy */
+    /**
+     * @desc 构建dom
+     * @returns LeakyToy
+     */
     buildDom = () => {
         if (this.#init) {
             console.warnLog('秀逗了，我都创建过了');
@@ -98,6 +101,7 @@ class LeakyToy {
         this.#args.events = Array.isArray(this.#args.events) ? this.#args.events : [this.#args.events];
         if (this.#args.events.length > 0) {
             for (const event of this.#args.events) {
+                console.log(event);
                 this.#addEvent(event);
             }
         }
@@ -117,6 +121,10 @@ class LeakyToy {
         }
         return this
     }
+    /**
+     * @desc 监听事件公共方法
+     * @param callback {Function} 需要添加或移除的监听事件
+     */
     #eventOperation = (callback = () => {}) => {
         if (!this.#args || !this.#dom) {
             return;
@@ -129,20 +137,24 @@ class LeakyToy {
             let item = event[key];
             item = Array.isArray(item) ? item : [item];
             for (const itemChild of item) {
+                console.log(key, itemChild);
                 callback(key, itemChild);
             }
         }
     }
+    /** 添加监听事件 */
     #addEvent = () => {
         this.#eventOperation((key, item) => {
             this.#dom.addEventListener(key, item.fn, typeof item.capture === 'boolean' ? item.capture : false);
         });
     }
+    /** 移除监听事件 */
     #removeEvent = () => {
         this.#eventOperation((key, item) => {
             this.#dom.removeEventListener(key, item.fn);
         });
     }
+    /** 检查节点是否已被移除 */
     #checkDom() {
         if (!this.#args || !this.#dom) {
             throw new Error('我已经拜拜了，你找别人吧');
@@ -150,8 +162,8 @@ class LeakyToy {
     }
     /**
      * @desc 更新数据
-     * @returns LeakyToy
      * @param props {Object} 需要更新的数据
+     * @returns LeakyToy
      */
     update = (props) => {
         this.#checkDom();
@@ -248,12 +260,21 @@ class LeakyToy {
         }, 0)
         return _this;
     }
+    /**
+     * @desc 移除子节点
+     * @param child {String | LeakyToy} 子节点的ref值或子节点本身
+     * @returns LeakyToy
+     */
     removeChild = (child) => {
-        const ref = child.ref;
+        const ref = child instanceof LeakyToy ? child.ref : child;
         this.#children.get(ref).destroy();
-        this.#children.delete(ref);
+        this.#children.remove(ref);
         return this;
     }
+    /**
+     * 清空所有子节点
+     * @returns LeakyToy
+     */
     clearAllChildren = () => {
         for (const child of this.#children.values()) {
             child.destroy();
@@ -262,6 +283,13 @@ class LeakyToy {
             this.#children.clear();
         }, 0)
         return this;
+    }
+    /**
+     * @desc 获取子节点
+     * @param ref {String} 子节点的ref值
+     */
+    getChild = (ref) => {
+        return this.#children.get(ref);
     }
     /**
      * @desc 销毁
