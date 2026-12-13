@@ -13,7 +13,7 @@
             dialog.alert('我都创建啦，先把我删了吧！^_^');
             return;
         }
-        body = easyDom({
+        body = leakyToy({
             tag: document.querySelector('#placeholder'),
             isParent: true,
             children: {
@@ -33,7 +33,7 @@
                     }
                 },
                 children: [
-                    easyDom({tag: 'div', children: [
+                    leakyToy({tag: 'div', children: [
                             {tag: 'a', props: {name: 'link1'}, text: '123'},
                             {tag: 'a', props: {name: 'link2'}, text: '456'},
                             {tag: 'a', props: {
@@ -45,12 +45,12 @@
                                     href: '/a1.html'
                                 }, text: 'bye'}
                         ]}),
-                    easyDom({tag: 'div', children: ['form', 'form', 'form']}),
-                    easyDom({tag: 'div', children: ['img', 'img']})
+                    leakyToy({tag: 'div', children: ['form', 'form', 'form']}),
+                    leakyToy({tag: 'div', children: ['img', 'img']})
                 ]
             }
         });
-        iframe = EasyDomMap.get('iframe');
+        iframe = LeakyToyMap.get('iframe');
         const iframeDom = iframe.getDocument().ownerDocument;
         console.syncLog(iframeDom.anchors);
         console.syncLog(iframeDom.forms);
