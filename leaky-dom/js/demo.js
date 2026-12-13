@@ -15,7 +15,7 @@
         }
         body = leakyToy({
             tag: document.querySelector('#placeholder'),
-            isParent: true,
+            tagType: 'parent',
             children: {
                 tag: 'iframe',
                 ref: 'iframe',

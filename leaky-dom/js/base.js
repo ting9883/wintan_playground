@@ -36,7 +36,7 @@ class Alert {
     init = () => {
         this.#dom = leakyToy({
             tag: document.body,
-            isParent: true,
+            tagType: 'parent',
             props: {
                 style: {
                     overflow: 'hidden'

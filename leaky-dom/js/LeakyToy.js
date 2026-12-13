@@ -21,6 +21,8 @@
  *          ref?: String,
  *          children?: LeakyToyArgs | LeakyToyArgs[]
  *          isParent?: Boolean
+ *          isText?: Boolean
+ *          tagType?: 'parent' | 'text'
  *     }} LeakyToyArgs
  */
 /**
@@ -30,7 +32,17 @@ const LeakyToyMap = new Map();
 /** 四处漏风简易操作Dom类 */
 class LeakyToy {
     /** @type LeakyToyArgs */
-    #args = {tag: 'div', props: {}, events: [], text: '', destroy: () => {}, children: [], isParent: false};
+    #args = {
+        tag: 'div',
+        props: {},
+        events: [],
+        text: '',
+        destroy: () => {},
+        children: [],
+        tagType: '',
+        isParent: false,
+        isText: false
+    };
     /** @type {Document | Text | Element | HTMLIFrameElement} */
     #dom
     /** @type {String[]} */
@@ -74,7 +86,7 @@ class LeakyToy {
         LeakyToyMap.set(tempRef, this);
         if (tag instanceof Node) {
             this.#dom = tag
-        } else if (!this.#slotTag.includes(tag) && !this.#tag.includes(tag)) {
+        } else if (this.#args.tagType === 'text' || (!this.#slotTag.includes(tag) && !this.#tag.includes(tag))) {
             this.#dom = document.createTextNode(tag.toString());
             return this;
         } else {
@@ -86,18 +98,18 @@ class LeakyToy {
         this.#args.events = Array.isArray(this.#args.events) ? this.#args.events : [this.#args.events];
         if (this.#args.events.length > 0) {
             for (const event of this.#args.events) {
-                console.log(event);
                 this.#addEvent(event);
             }
         }
         if (this.#slotTag.includes(tag)) {
             const text = this.#args.text || '';
             if (text.trim() !== '') {
-                this.#dom.textContent = text;
+                const textNode = {tag: text, tagType: 'text'};
+                this.appendChild(textNode)
             }
         }
         this.tempChildren = Array.isArray(this.#args.children) ? this.#args.children : [this.#args.children];
-        if (this.#args.isParent) {
+        if (this.#args.tagType === 'parent') {
             if (this.tempChildren.length > 0) {
                 this.appendChild(...this.tempChildren);
                 this.tempChildren = [];
@@ -117,7 +129,6 @@ class LeakyToy {
             let item = event[key];
             item = Array.isArray(item) ? item : [item];
             for (const itemChild of item) {
-                console.log(key, itemChild);
                 callback(key, itemChild);
             }
         }
@@ -173,7 +184,7 @@ class LeakyToy {
     /**
      * @desc 添加子节点
      * @returns LeakyToy
-     * @param args {String | Node | LeakyToy}
+     * @param args {String | Node | LeakyToy | LeakyToyArgs}
      */
     appendChild = (...args) => {
         this.#checkDom();
@@ -240,7 +251,7 @@ class LeakyToy {
     removeChild = (child) => {
         const ref = child.ref;
         this.#children.get(ref).destroy();
-        this.#children.remove(ref);
+        this.#children.delete(ref);
         return this;
     }
     clearAllChildren = () => {
