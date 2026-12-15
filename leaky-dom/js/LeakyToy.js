@@ -13,18 +13,19 @@
  * }} EventsType
  */
 /**
- * @typedef {String | LeakyToy | Node | {
- *          tag: String | LeakyToy | Node,
+ * @typedef {string | LeakyToy | Node | {
+ *          tag: string | LeakyToy | Node,
  *          props?: Object,
  *          events?: EventsType | EventsType[]
- *          text?: String
- *          ref?: String,
+ *          text?: string
+ *          ref?: string,
+ *          destroy?: Function
  *          children?: LeakyToyArgs | LeakyToyArgs[]
  *          tagType?: 'parent' | 'text'
  *     }} LeakyToyArgs
  */
 /**
- * @type {Map<String, LeakyToy>}
+ * @type {Map<string, LeakyToy>}
  */
 const LeakyToyMap = new Map();
 /** 四处漏风简易操作Dom类 */
@@ -37,15 +38,15 @@ class LeakyToy {
         text: '',
         destroy: () => {},
         children: [],
-        tagType: '',
+        tagType: ''
     };
     /** @type {Document | Text | Element | HTMLIFrameElement} */
     #dom
-    /** @type {String[]} */
+    /** @type {string[]} */
     #slotTag = ['div', 'ul', 'li', 'p', 'button', 'iframe', 'a', 'form', 'body', 'script', 'head', 'style'];
-    /** @type {String[]} */
+    /** @type {string[]} */
     #tag = ['img', 'link'];
-    /** @type {Map<String, LeakyToy>} */
+    /** @type {Map<string, LeakyToy>} */
     #children = new Map();
     /** @type Boolean */
     #init = false;
@@ -117,6 +118,26 @@ class LeakyToy {
         return this
     }
     /**
+     * 构建样式
+     * @param styles {Record<string, string | number>} 样式对象
+     */
+    #buildStyle = (styles) => {
+        for (const key of Object.keys(styles)) {
+            let item = styles[key];
+            const checkImportant = String(item).includes('!important')
+            if (key === 'float' || key.includes('-') || checkImportant) {
+                let priority = '';
+                if (checkImportant) {
+                    priority = 'important'
+                    item = item.replace('!important', '').trim()
+                }
+                this.#dom.style.setProperty(key, item, priority);
+                continue;
+            }
+            this.#dom.style[key] = item;
+        }
+    }
+    /**
      * @desc 监听事件公共方法
      * @param callback {Function} 需要添加或移除的监听事件
      */
@@ -164,8 +185,8 @@ class LeakyToy {
         const propsEntries = Object.entries(props);
         if (propsEntries.length > 0) {
             for (const [key, item] of propsEntries) {
-                if (key === 'style') {
-                    Object.assign(this.#dom.style, item);
+                if (key === 'style' && item) {
+                    this.#buildStyle(item);
                     continue;
                 }
                 this.#dom.setAttribute(key, item.toString());
@@ -190,7 +211,7 @@ class LeakyToy {
     /**
      * @desc 添加子节点
      * @returns LeakyToy
-     * @param args {String | Node | LeakyToy | LeakyToyArgs}
+     * @param args {string | Node | LeakyToy | LeakyToyArgs}
      */
     appendChild = (...args) => {
         this.#checkDom();
@@ -256,7 +277,7 @@ class LeakyToy {
     }
     /**
      * @desc 移除子节点
-     * @param child {String | LeakyToy} 子节点的ref值或子节点本身
+     * @param child {string | LeakyToy} 子节点的ref值或子节点本身
      * @returns LeakyToy
      */
     removeChild = (child) => {
@@ -280,7 +301,7 @@ class LeakyToy {
     }
     /**
      * @desc 获取子节点
-     * @param ref {String} 子节点的ref值
+     * @param ref {string} 子节点的ref值
      */
     getChild = (ref) => {
         return this.#children.get(ref);
