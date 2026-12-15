@@ -50,11 +50,12 @@ class LeakyToy {
     #children = new Map();
     /** @type Boolean */
     #init = false;
+    #props = new Map();
     ref = ''
     tempChildren = [];
     /**
      * 构造函数
-     * @param args {LeakyToyArgs} 参数配置
+     * @param {LeakyToyArgs} args 参数配置
      */
     constructor(args) {
         this.#args = Object.assign(this.#args, args);
@@ -115,31 +116,39 @@ class LeakyToy {
                 this.tempChildren = [];
             }
         }
-        return this
+        if (this.#args.props) {
+            this.#args.props = null;
+        }
+        return this;
     }
     /**
      * 构建样式
-     * @param styles {Record<string, string | number>} 样式对象
+     * @param {Record<string, string | number>} styles 样式对象
      */
     #buildStyle = (styles) => {
+        if (!(this.#props.get('style') instanceof Map)) {
+            this.#props.set('style', new Map());
+        }
         for (const key of Object.keys(styles)) {
             let item = styles[key];
-            const checkImportant = String(item).includes('!important')
-            if (key === 'float' || key.includes('-') || checkImportant) {
-                let priority = '';
-                if (checkImportant) {
-                    priority = 'important'
-                    item = item.replace('!important', '').trim()
-                }
-                this.#dom.style.setProperty(key, item, priority);
+            if (!item && item !== 0) {
                 continue;
             }
-            this.#dom.style[key] = item;
+            const checkImportant = String(item).includes('!important')
+            let priority = '';
+            if (checkImportant) {
+                priority = 'important'
+                item = item.replace('!important', '').trim()
+            }
+            let newKey = this.#styleFormat(key)
+            this.#dom.style.setProperty(newKey, item, priority);
+            this.#props.get('style').set(newKey, styles[key]);
         }
     }
+    #styleFormat = (key) => key.replace(/[A-Z]/g, m => `-${m.toLowerCase()}`)
     /**
      * @desc 监听事件公共方法
-     * @param callback {Function} 需要添加或移除的监听事件
+     * @param {Function} callback 需要添加或移除的监听事件
      */
     #eventOperation = (callback = () => {}) => {
         if (!this.#args || !this.#dom) {
@@ -177,7 +186,7 @@ class LeakyToy {
     }
     /**
      * @desc 更新数据
-     * @param props {Object} 需要更新的数据
+     * @param {Object} props 需要更新的数据
      * @returns LeakyToy
      */
     update = (props) => {
@@ -185,14 +194,26 @@ class LeakyToy {
         const propsEntries = Object.entries(props);
         if (propsEntries.length > 0) {
             for (const [key, item] of propsEntries) {
-                if (key === 'style' && item) {
-                    this.#buildStyle(item);
+                if (item === undefined || item === null) {
+                    this.#dom.removeAttribute(key);
+                    if (key === 'style' && this.#props.get('style') instanceof Map) {
+                        this.#props.get('style').clear()
+                    }
+                    if (this.#props.has(key)) {
+                        this.#props.delete(key);
+                    }
                     continue;
                 }
+                if (key === 'style') {
+                    if (!Array.isArray(item) && item instanceof Object) {
+                        this.#buildStyle(item);
+                    }
+                    continue;
+                }
+                this.#props.set(key, item);
                 this.#dom.setAttribute(key, item.toString());
             }
         }
-        this.#args.props = Object.assign(this.#args.props, props);
         return this;
     }
     /**
@@ -211,7 +232,7 @@ class LeakyToy {
     /**
      * @desc 添加子节点
      * @returns LeakyToy
-     * @param args {string | Node | LeakyToy | LeakyToyArgs}
+     * @param {string | Node | LeakyToy | LeakyToyArgs} args
      */
     appendChild = (...args) => {
         this.#checkDom();
@@ -245,9 +266,9 @@ class LeakyToy {
         }
         const childrenAppend = (node) => {
             let tempChildren = node.tempChildren;
-            if (tempChildren.length > 0) {
+            if (tempChildren?.length > 0) {
                 node.appendChild(...tempChildren);
-                tempChildren = []
+                node.tempChildren = []
             }
         }
         if (args.length === 1) {
@@ -277,13 +298,13 @@ class LeakyToy {
     }
     /**
      * @desc 移除子节点
-     * @param child {string | LeakyToy} 子节点的ref值或子节点本身
+     * @param {string | LeakyToy} child 子节点的ref值或子节点本身
      * @returns LeakyToy
      */
     removeChild = (child) => {
         const ref = child instanceof LeakyToy ? child.ref : child;
         this.#children.get(ref).destroy();
-        this.#children.remove(ref);
+        this.#children.delete(ref);
         return this;
     }
     /**
@@ -300,8 +321,20 @@ class LeakyToy {
         return this;
     }
     /**
+     * 移除样式
+     * @param {string} styleName 样式名称
+     */
+    removeStyle = (styleName) => {
+        const styles = this.#props.get('style')
+        const name = this.#styleFormat(styleName)
+        if (styles && styles instanceof Map && styles.has(name)) {
+            styles.delete(name);
+            this.#dom.style.removeProperty(name);
+        }
+    }
+    /**
      * @desc 获取子节点
-     * @param ref {string} 子节点的ref值
+     * @param {string} ref 子节点的ref值
      */
     getChild = (ref) => {
         return this.#children.get(ref);
@@ -337,7 +370,7 @@ class LeakyToy {
 }
 /**
  * @desc 四处漏风简易操作Dom工厂函数
- * @param args {LeakyToyArgs} 参数配置
+ * @param {LeakyToyArgs} args 参数配置
  * @returns {LeakyToy} 返回实例
  */
 const leakyToy = (args) => {
