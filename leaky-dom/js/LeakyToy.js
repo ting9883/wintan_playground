@@ -20,8 +20,6 @@
  *          text?: String
  *          ref?: String,
  *          children?: LeakyToyArgs | LeakyToyArgs[]
- *          isParent?: Boolean
- *          isText?: Boolean
  *          tagType?: 'parent' | 'text'
  *     }} LeakyToyArgs
  */
@@ -40,8 +38,6 @@ class LeakyToy {
         destroy: () => {},
         children: [],
         tagType: '',
-        isParent: false,
-        isText: false
     };
     /** @type {Document | Text | Element | HTMLIFrameElement} */
     #dom
@@ -101,7 +97,6 @@ class LeakyToy {
         this.#args.events = Array.isArray(this.#args.events) ? this.#args.events : [this.#args.events];
         if (this.#args.events.length > 0) {
             for (const event of this.#args.events) {
-                console.log(event);
                 this.#addEvent(event);
             }
         }
@@ -137,7 +132,6 @@ class LeakyToy {
             let item = event[key];
             item = Array.isArray(item) ? item : [item];
             for (const itemChild of item) {
-                console.log(key, itemChild);
                 callback(key, itemChild);
             }
         }
