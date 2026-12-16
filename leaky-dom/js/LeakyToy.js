@@ -75,25 +75,29 @@ class LeakyToy {
         if (!tag) {
             throw new Error('你想干啥？');
         }
-        let tempRef;
-        if (ref) {
-            if (LeakyToyMap.has(ref)) {
-                throw new Error(`小邋遢，你还记得在哪里用过ref=【${ref}】这个名字吗？赶紧改了`);
-            }
-            tempRef = ref;
-            this.#args.ref = ''
-        } else {
-            tempRef = '小邋遢_' + Math.random().toString(36).slice(2, 8) + '_' + new Date().getTime();
-        }
-        this.ref = tempRef;
-        LeakyToyMap.set(tempRef, this);
+        let tagName;
         if (tag instanceof Node) {
             this.#dom = tag
+            tagName = this.#dom.nodeName.toLowerCase()
         } else if (this.#args.tagType === 'text' || (!this.#slotTag.includes(tag) && !this.#tag.includes(tag))) {
             this.#dom = document.createTextNode(tag.toString());
             return this;
         } else {
             this.#dom = this.#defaultTag.includes(tag) ? document[tag] : document.createElement(tag);
+            tagName = tag;
+        }
+        let tempRef;
+        if (!(tagName && this.#defaultTag.includes(tagName))) {
+            if (ref) {
+                if (LeakyToyMap.has(ref)) {
+                    throw new Error(`小邋遢，你还记得在哪里用过ref=【${ref}】这个名字吗？赶紧改了`);
+                }
+                tempRef = ref;
+                this.#args.ref = ''
+            } else {
+                tempRef = '小邋遢_' + Math.random().toString(36).slice(2, 8) + '_' + new Date().getTime();
+            }
+            this.ref = tempRef;
         }
         if (this.#slotTag.includes(tag) || this.#tag.includes(tag)) {
             this.update(this.#args.props);
@@ -120,6 +124,9 @@ class LeakyToy {
         }
         if (this.#args.props) {
             this.#args.props = null;
+        }
+        if (tempRef) {
+            LeakyToyMap.set(tempRef, this);
         }
         return this;
     }
