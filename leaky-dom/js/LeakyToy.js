@@ -44,6 +44,7 @@ class LeakyToy {
     #dom
     /** @type {string[]} */
     #slotTag = ['div', 'ul', 'li', 'p', 'button', 'iframe', 'a', 'form', 'body', 'script', 'head', 'style'];
+    #defaultTag = ['body', 'head'];
     /** @type {string[]} */
     #tag = ['img', 'link'];
     /** @type {Map<string, LeakyToy>} */
@@ -80,6 +81,7 @@ class LeakyToy {
                 throw new Error(`小邋遢，你还记得在哪里用过ref=【${ref}】这个名字吗？赶紧改了`);
             }
             tempRef = ref;
+            this.#args.ref = ''
         } else {
             tempRef = '小邋遢_' + Math.random().toString(36).slice(2, 8) + '_' + new Date().getTime();
         }
@@ -91,7 +93,7 @@ class LeakyToy {
             this.#dom = document.createTextNode(tag.toString());
             return this;
         } else {
-            this.#dom = document.createElement(tag);
+            this.#dom = this.#defaultTag.includes(tag) ? document[tag] : document.createElement(tag);
         }
         if (this.#slotTag.includes(tag) || this.#tag.includes(tag)) {
             this.update(this.#args.props);
@@ -194,7 +196,7 @@ class LeakyToy {
         const propsEntries = Object.entries(props);
         if (propsEntries.length > 0) {
             for (const [key, item] of propsEntries) {
-                if (item === undefined || item === null) {
+                if (item === undefined || item === null || item === false) {
                     this.#dom.removeAttribute(key);
                     if (key === 'style' && this.#props.get('style') instanceof Map) {
                         this.#props.get('style').clear()
@@ -244,15 +246,6 @@ class LeakyToy {
         if (!this.#slotTag.includes(nodeName)) {
             throw new Error('我不能添加子节点，你找别人吧')
         }
-        const append = (node) => {
-            if (nodeName === 'iframe') {
-                if (!this.#dom.contentWindow) {
-                    throw new Error('你得先把我挂到dom上，我才能添加子节点')
-                }
-            }
-            this.getDocument().appendChild(node)
-            return this;
-        }
         const getNode = (dom) => {
             if (dom instanceof LeakyToy) {
                 return dom;
@@ -262,39 +255,56 @@ class LeakyToy {
                 return LeakyToyMap.get(dom)
             }
             const args = domIsStr ? {tag: dom} : dom;
+            if ((typeof args.tag === 'string' && this.#defaultTag.includes(args.tag))) {
+                throw new Error(`我${args.tag}是你能插进去的？`);
+            }
+            if (args.tag instanceof Node) {
+                const tagName = args.tag.nodeName.toLocaleLowerCase()
+                if (this.#defaultTag.includes(tagName)) {
+                    throw new Error(`我${tagName}是你能插进去的？`);
+                }
+            }
             return new LeakyToy(args).buildDom();
         }
-        const childrenAppend = (node) => {
-            let tempChildren = node.tempChildren;
-            if (tempChildren?.length > 0) {
-                node.appendChild(...tempChildren);
-                node.tempChildren = []
+        const temp = []
+        const append = (node, parent) => {
+            const tempNode = getNode(node);
+            if (nodeName === 'iframe') {
+                if (!this.#dom.contentWindow) {
+                    throw new Error('你得先把我挂到dom上，我才能添加子节点')
+                }
             }
+            temp.push(tempNode);
+            this.#children.set(tempNode.ref, tempNode);
+            parent.appendChild(tempNode.getDocument());
         }
         if (args.length === 1) {
-            const node = getNode(args[0]);
-            this.#children.set(node.ref, node)
-            const _this = append(node.getDocument());
-            setTimeout(() => {
-                childrenAppend(node);
-            }, 0)
-            return _this;
-        }
-        const fragment = document.createDocumentFragment();
-        const temp = []
-        for (const item of args) {
-            const node = getNode(item);
-            temp.push(node);
-            this.#children.set(node.ref, node)
-            fragment.appendChild(node.getDocument())
-        }
-        const _this = append(fragment);
-        setTimeout(() => {
-            for (const item of temp) {
-                childrenAppend(item);
+            append(args[0], this.getDocument());
+        } else {
+            const fragment = document.createDocumentFragment();
+            for (const item of args) {
+                append(item, fragment);
             }
-        }, 0)
-        return _this;
+            this.getDocument().appendChild(fragment);
+        }
+        const childrenAppend = () => {
+            for (const item of temp) {
+                let tempChildren = item.tempChildren;
+                if (tempChildren?.length > 0) {
+                    item.appendChild(...tempChildren);
+                    item.tempChildren = []
+                }
+            }
+        }
+        if (temp.length === 0) {
+            return this;
+        }
+        if (this.#args.tag === 'iframe') {
+            setTimeout(() => childrenAppend(), 0);
+        } else {
+            childrenAppend();
+        }
+        return this;
     }
     /**
      * @desc 移除子节点
