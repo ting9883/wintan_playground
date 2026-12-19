@@ -43,7 +43,7 @@ class LeakyToy {
     /** @type {Document | Text | Element | HTMLIFrameElement} */
     #dom
     /** @type {string[]} */
-    #slotTag = ['div', 'ul', 'li', 'p', 'button', 'iframe', 'a', 'form', 'body', 'script', 'head', 'style'];
+    #slotTag = ['div', 'ul', 'li', 'p', 'button', 'iframe', 'a', 'form', 'body', 'script', 'head', 'style', 'b', 'span', 'i', 'del'];
     #defaultTag = ['body', 'head'];
     /** @type {string[]} */
     #tag = ['img', 'link'];
@@ -81,13 +81,12 @@ class LeakyToy {
             tagName = this.#dom.nodeName.toLowerCase()
         } else if (this.#args.tagType === 'text' || (!this.#slotTag.includes(tag) && !this.#tag.includes(tag))) {
             this.#dom = document.createTextNode(tag.toString());
-            return this;
         } else {
             this.#dom = this.#defaultTag.includes(tag) ? document[tag] : document.createElement(tag);
             tagName = tag;
         }
         let tempRef;
-        if (!(tagName && this.#defaultTag.includes(tagName))) {
+        if (!(tagName && this.#defaultTag.includes(tagName)) || !tagName) {
             if (ref) {
                 if (LeakyToyMap.has(ref)) {
                     throw new Error(`小邋遢，你还记得在哪里用过ref=【${ref}】这个名字吗？赶紧改了`);
@@ -244,6 +243,7 @@ class LeakyToy {
      * @param {string | Node | LeakyToy | LeakyToyArgs} args
      */
     appendChild = (...args) => {
+        args = args.flat(Infinity);
         this.#checkDom();
         if (args.length === 0) {
             console.warnLog('小可爱，你是不是忘了点啥？')
@@ -353,8 +353,21 @@ class LeakyToy {
      * @desc 获取子节点
      * @param {string} ref 子节点的ref值
      */
-    getChild = (ref) => {
-        return this.#children.get(ref);
+    getChild = (...ref) => {
+        ref = ref.flat(Infinity)
+        if (ref.length === 1) {
+            if (this.#children.has(ref[0])) {
+                return this.#children.get(ref[0]);
+            }
+            return null;
+        }
+        const children = new Map()
+        for (const child of ref) {
+            if (this.#children.has(child)) {
+                children.set(child, this.#children.get(child));
+            }
+        }
+        return Object.fromEntries(children);
     }
     /**
      * @desc 销毁
